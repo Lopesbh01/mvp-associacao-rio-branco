@@ -1,0 +1,12 @@
+{# Campo de formulário acessível: rótulo associado, obrigatório indicado e erro junto ao campo. #}
+<div class="campo {% if campo.errors %}campo-erro{% endif %}">
+  <label for="{{ campo.id_for_label }}" class="campo-rotulo">{{ campo.label }}{% if campo.field.required %} <span class="obrigatorio" aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>{% endif %}</label>
+  <div class="campo-controle {% if tipo == 'area' %}campo-area{% endif %}">
+    <i class="bi {{ icone }} campo-icone" aria-hidden="true"></i>
+    {{ campo }}
+    {% if tipo == 'select' %}<i class="bi bi-chevron-down campo-seta" aria-hidden="true"></i>{% endif %}
+  </div>
+  {% if campo.errors %}
+  <div class="campo-msg-erro" id="erro_{{ campo.html_name }}"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ campo.errors.0 }}</div>
+  {% endif %}
+</div>

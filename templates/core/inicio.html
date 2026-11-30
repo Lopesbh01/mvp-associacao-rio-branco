@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+{% include "_mensagens.html" %}
+<section class="hero">
+  <div class="hero-texto">
+    <h1>Bem-vindo ao Sistema de Solicitações da Associação!</h1>
+    <p class="hero-sub">Selecione uma opção para começar:</p>
+  </div>
+  <img class="hero-img" src="{% static 'img/comunidade.svg' %}" alt="" width="520" height="260">
+</section>
+
+<section class="atalhos" aria-label="Atalhos">
+  <a class="atalho atalho-azul" href="{% url 'solicitacoes:nova' %}">
+    <span class="atalho-icone"><i class="bi bi-file-earmark-plus-fill" aria-hidden="true"></i></span>
+    <span class="atalho-texto"><strong>Nova Solicitação</strong><span>Registre uma nova demanda da comunidade.</span></span>
+    <i class="bi bi-chevron-right atalho-seta" aria-hidden="true"></i>
+  </a>
+  <a class="atalho atalho-verde" href="{% url 'solicitacoes:lista' %}">
+    <span class="atalho-icone"><i class="bi bi-search" aria-hidden="true"></i></span>
+    <span class="atalho-texto"><strong>Consultar Solicitações</strong><span>Acompanhe o andamento das suas solicitações.</span></span>
+    <i class="bi bi-chevron-right atalho-seta" aria-hidden="true"></i>
+  </a>
+</section>
+
+<aside class="dica"><i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+  <div><strong>Dica:</strong><br>Mantenha seus dados atualizados para receber comunicações sobre suas solicitações.</div>
+</aside>
+{% endblock %}

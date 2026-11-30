@@ -1,11 +1,15 @@
+"""Roteamento principal."""
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
-from django.contrib.auth import views as auth_views
-from solicitacoes.login_forms import EmailAuthenticationForm
+from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('conta/entrar/', auth_views.LoginView.as_view(template_name='registration/login.html', authentication_form=EmailAuthenticationForm), name='login'),
-    path('conta/sair/', auth_views.LogoutView.as_view(), name='logout'),
-    path('', include('solicitacoes.urls')),
+    path(settings.ADMIN_URL, admin.site.urls),
+    path("", include("apps.core.urls")),
+    path("", include("apps.contas.urls")),
+    path("solicitacoes/", include("apps.solicitacoes.urls")),
 ]
+
+handler403 = "apps.core.views.erro_403"
+handler404 = "apps.core.views.erro_404"
+handler500 = "apps.core.views.erro_500"

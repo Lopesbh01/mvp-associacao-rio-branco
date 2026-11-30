@@ -1,10 +1,101 @@
-{% extends 'base.html' %}
-{% block title %}Consultar solicitações | Associação Comunitária{% endblock %}
-{% block content %}
-{% if messages %}{% endif %}
-<div class="list-title-row"><h1><i class="bi bi-clipboard2-check-fill"></i> Solicitações</h1><a class="btn btn-primary btn-lg" href="{% url 'nova_solicitacao' %}"><i class="bi bi-plus-lg me-2"></i>Nova Solicitação</a></div>
-<div class="list-stats"><div class="list-stat stat-total"><i class="bi bi-file-earmark-text-fill"></i><div><strong>{{ total_geral }}</strong><span>Total</span></div></div><div class="list-stat stat-open"><i class="bi bi-exclamation-circle-fill"></i><div><strong>{{ abertas }}</strong><span>Abertas</span></div></div><div class="list-stat stat-progress"><i class="bi bi-clock-fill"></i><div><strong>{{ andamento }}</strong><span>Em andamento</span></div></div><div class="list-stat stat-done"><i class="bi bi-check-circle-fill"></i><div><strong>{{ concluidas }}</strong><span>Concluídas</span></div></div></div>
-<form method="get" class="list-filters"><div class="filter-search"><i class="bi bi-search"></i>{{ form.q }}</div><div>{{ form.categoria }}</div><div>{{ form.status }}</div><div><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel-fill me-2"></i>Filtrar</button></div></form>
-<div class="panel-card list-table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>ID</th><th>Solicitação</th><th>Categoria</th><th>Prioridade</th><th>Responsável</th><th>Status</th><th>Ações</th></tr></thead><tbody>{% for item in page_obj %}<tr><td class="id-cell">{{ item.id|stringformat:'03d' }}</td><td><strong>{{ item.descricao|truncatechars:48 }}</strong><small class="d-block muted">{{ item.nome_solicitante }}</small></td><td>{{ item.categoria.nome }}</td><td><span class="priority priority-{{ item.prioridade }}">{{ item.get_prioridade_display }}</span></td><td>{% if item.responsavel %}{{ item.responsavel.get_full_name|default:item.responsavel.username }}{% else %}<span class="muted">A definir</span>{% endif %}</td><td><span class="status status-{{ item.status }}"><span class="status-dot"></span>{{ item.get_status_display }}</span></td><td class="action-buttons"><a class="btn btn-sm btn-outline-primary" href="{% url 'detalhe_solicitacao' item.pk %}"><i class="bi bi-eye me-1"></i>Detalhes</a><a class="btn btn-sm btn-outline-primary" href="{% url 'detalhe_solicitacao' item.pk %}#atualizar-situacao"><i class="bi bi-arrow-repeat me-1"></i>Atualizar</a></td></tr>{% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-search"></i><strong>Nenhuma solicitação encontrada</strong><span>Altere os filtros ou cadastre uma nova solicitação.</span></div></td></tr>{% endfor %}</tbody></table></div>
-<div class="pagination-wrap"><span>Mostrando {{ page_obj.start_index|default:0 }} a {{ page_obj.end_index|default:0 }} de {{ total_filtrado }} registros</span>{% if page_obj.paginator.num_pages > 1 %}<div class="pagination">{% if page_obj.has_previous %}<a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Anterior">Anterior</a>{% endif %}<span class="current-page">{{ page_obj.number }}</span>{% if page_obj.has_next %}<a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="Próximo">Próximo</a>{% endif %}</div>{% endif %}</div></div>
+{% extends "base.html" %}
+{% load solicitacoes_extras %}
+{% block titulo %}Consultar Solicitações{% endblock %}
+{% block conteudo %}
+{% include "_mensagens.html" %}
+
+<div class="titulo-linha">
+  <h1 class="titulo-pagina"><i class="bi bi-card-checklist" aria-hidden="true"></i> Solicitações</h1>
+  <a class="btn btn-app btn-app-primario" href="{% url 'solicitacoes:nova' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nova Solicitação</a>
+</div>
+
+<section class="indicadores" aria-label="Resumo das solicitações">
+  <div class="indicador ind-total"><i class="bi bi-file-earmark-text-fill" aria-hidden="true"></i><div><strong>{{ indicadores.total }}</strong><span>Total</span></div></div>
+  <div class="indicador ind-abertas"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i><div><strong>{{ indicadores.abertas }}</strong><span>Abertas</span></div></div>
+  <div class="indicador ind-andamento"><i class="bi bi-play-circle-fill" aria-hidden="true"></i><div><strong>{{ indicadores.andamento }}</strong><span>Em andamento</span></div></div>
+  <div class="indicador ind-aguardando"><i class="bi bi-clock-fill" aria-hidden="true"></i><div><strong>{{ indicadores.aguardando }}</strong><span>Aguardando</span></div></div>
+  <div class="indicador ind-concluidas"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div><strong>{{ indicadores.concluidas }}</strong><span>Concluídas</span></div></div>
+</section>
+
+<form class="filtros" method="get" role="search" aria-label="Pesquisar e filtrar solicitações">
+  <div class="filtro filtro-busca">
+    <label for="f-q" class="visually-hidden">Pesquisar por descrição</label>
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input id="f-q" type="search" name="q" value="{{ filtro_q }}" placeholder="Pesquisar por descrição..." maxlength="100" autocomplete="off">
+  </div>
+  <div class="filtro filtro-select">
+    <label for="f-categoria" class="visually-hidden">Categoria</label>
+    <select id="f-categoria" name="categoria">
+      <option value="">Todas as Categorias</option>
+      {% for c in categorias %}<option value="{{ c.pk }}" {% if filtro_categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+    </select>
+    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+  </div>
+  <div class="filtro filtro-select">
+    <label for="f-status" class="visually-hidden">Status</label>
+    <select id="f-status" name="status">
+      <option value="">Todos os Status</option>
+      {% for valor, rotulo in status_opcoes %}<option value="{{ valor }}" {% if filtro_status == valor %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+  </div>
+  <button type="submit" class="btn btn-app btn-app-primario"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filtrar</button>
+  {% if filtro_q or filtro_categoria or filtro_status %}
+  <a class="btn btn-app btn-app-secundario" href="{% url 'solicitacoes:lista' %}"><i class="bi bi-x-circle" aria-hidden="true"></i> Limpar</a>
+  {% endif %}
+</form>
+
+<div class="tabela-caixa">
+  <div class="tabela" role="table" aria-label="Lista de solicitações">
+    <div class="tabela-cab" role="rowgroup"><div class="linha" role="row">
+      <div role="columnheader" class="c-id">ID</div>
+      <div role="columnheader" class="c-desc">Solicitação</div>
+      <div role="columnheader" class="c-cat">Categoria</div>
+      <div role="columnheader" class="c-prio">Prioridade</div>
+      <div role="columnheader" class="c-resp">Responsável</div>
+      <div role="columnheader" class="c-status">Status</div>
+      <div role="columnheader" class="c-acoes">Ações</div>
+    </div></div>
+    <div role="rowgroup">
+    {% for s in pagina %}
+      <div class="linha" role="row">
+        <div role="cell" class="c-id" data-rotulo="ID">{{ s.codigo }}</div>
+        <div role="cell" class="c-desc" data-rotulo="Solicitação"><a class="link-desc" href="{% url 'solicitacoes:detalhe' s.pk %}">{{ s.descricao|truncatechars:70 }}</a></div>
+        <div role="cell" class="c-cat" data-rotulo="Categoria"><i class="bi {{ s.categoria|icone_categoria }} cat-icone" aria-hidden="true"></i>{{ s.categoria.nome }}</div>
+        <div role="cell" class="c-prio" data-rotulo="Prioridade"><span class="selo {{ s.prioridade_classe }}"><i class="bi {{ s.prioridade_icone }}" aria-hidden="true"></i> {{ s.get_prioridade_display }}</span></div>
+        <div role="cell" class="c-resp" data-rotulo="Responsável">{% if s.usuario_responsavel %}<i class="bi bi-person-fill" aria-hidden="true"></i> {{ s.usuario_responsavel.nome }}{% else %}<span class="text-muted">Sem responsável</span>{% endif %}</div>
+        <div role="cell" class="c-status" data-rotulo="Status"><span class="status {{ s.status_classe }}"><i class="bi {{ s.status_icone }}" aria-hidden="true"></i> {{ s.get_status_display }}</span></div>
+        <div role="cell" class="c-acoes" data-rotulo="Ações">
+          <a class="btn btn-app btn-app-contorno" href="{% url 'solicitacoes:detalhe' s.pk %}" aria-label="Ver detalhes da solicitação {{ s.codigo }}"><i class="bi bi-eye-fill" aria-hidden="true"></i> Detalhes</a>
+          <a class="btn btn-app btn-app-contorno" href="{% url 'solicitacoes:atualizar' s.pk %}" aria-label="Atualizar a solicitação {{ s.codigo }}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar</a>
+        </div>
+      </div>
+    {% empty %}
+      <div class="vazio" role="row"><div role="cell"><i class="bi bi-inbox" aria-hidden="true"></i> Nenhuma solicitação encontrada.
+        {% if filtro_q or filtro_categoria or filtro_status %}<a href="{% url 'solicitacoes:lista' %}">Limpar filtros</a>{% endif %}</div></div>
+    {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="rodape-tabela">
+  <p class="contagem" role="status">{% if pagina.paginator.count %}Mostrando {{ pagina.start_index }} a {{ pagina.end_index }} de {{ pagina.paginator.count }} registros{% else %}Mostrando 0 registros{% endif %}</p>
+  {% if pagina.paginator.num_pages > 1 %}
+  <nav aria-label="Paginação">
+    <ul class="paginacao">
+      {% if pagina.has_previous %}<li><a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a></li>
+      {% else %}<li><span class="desabilitado" aria-disabled="true">Anterior</span></li>{% endif %}
+      {% for n in faixa %}
+        {% if n == reticencias %}<li><span class="desabilitado">…</span></li>
+        {% elif n == pagina.number %}<li><span class="atual" aria-current="page">{{ n }}</span></li>
+        {% else %}<li><a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}pagina={{ n }}" aria-label="Página {{ n }}">{{ n }}</a></li>{% endif %}
+      {% endfor %}
+      {% if pagina.has_next %}<li><a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Próximo</a></li>
+      {% else %}<li><span class="desabilitado" aria-disabled="true">Próximo</span></li>{% endif %}
+    </ul>
+  </nav>
+  {% else %}
+  <nav aria-label="Paginação"><ul class="paginacao"><li><span class="desabilitado" aria-disabled="true">Anterior</span></li><li><span class="atual" aria-current="page">1</span></li><li><span class="desabilitado" aria-disabled="true">Próximo</span></li></ul></nav>
+  {% endif %}
+</div>
 {% endblock %}

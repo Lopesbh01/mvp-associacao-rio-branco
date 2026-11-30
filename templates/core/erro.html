@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<section class="cartao cartao-centro text-center">
+  <i class="bi bi-exclamation-triangle-fill erro-icone" aria-hidden="true"></i>
+  <h1 class="titulo-pagina justify-content-center">{{ titulo }}</h1>
+  <p>{{ mensagem }}</p>
+  <a class="btn btn-app btn-app-primario" href="{% url 'core:inicio' %}"><i class="bi bi-house-door-fill" aria-hidden="true"></i> Voltar ao início</a>
+</section>
+{% endblock %}
