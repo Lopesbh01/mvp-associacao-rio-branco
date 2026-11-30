@@ -1,172 +1,166 @@
-# Gestão de Solicitações — Associação Comunitária do Bairro Rio Branco
+# Sistema de Solicitações — Associação Comunitária do Bairro Rio Branco
 
-Aplicação web responsiva para registrar, organizar e acompanhar solicitações recebidas pela Associação Comunitária do Bairro Rio Branco. O projeto implementa o MVP definido no planejamento: autenticação, cadastro, consulta, filtros, prioridade, atribuição de responsável, atualização de situação e histórico de alterações.
+MVP de uma **aplicação web responsiva** para registrar, organizar e acompanhar as solicitações dos moradores,
+substituindo mensagens dispersas, anotações e planilhas por um único ambiente com histórico e responsável por demanda.
 
-## Histórico de evolução do projeto
+> Projeto de Software — Experiências Práticas 1 e 2 · Análise e Desenvolvimento de Sistemas
+> **ODS 16 — Meta 16.6:** instituições eficazes, responsáveis e transparentes.
 
-O MVP da Associação Comunitária do Bairro Rio Branco foi desenvolvido
-em etapas, com versionamento das alterações por meio do Git e publicação
-no GitHub.
+| Item | Decisão (conforme a Experiência Prática 2) |
+|---|---|
+| Arquitetura | Monolítica em camadas, organizada em MVC (no Django: Model · View/Controller · Template) |
+| Linguagem / framework | Python 3.12 · Django 5.2 LTS |
+| Banco de dados | SQLite (migração futura para PostgreSQL via ORM) |
+| Interface | Bootstrap 5.3 (servido localmente, sem CDN) · responsiva · acessível |
+| Autenticação | E-mail + senha, hash **PBKDF2-HMAC-SHA256** com salt individual, sessão com cookies protegidos |
+| Testes | Django `TestCase` (42 testes) |
 
-As entregas contemplam:
+## Funcionalidades (requisitos do MVP)
 
-- Estrutura inicial da aplicação.
-- Preparação para publicação e versionamento.
-- Ajustes nos testes automatizados das solicitações.
-- Configuração dos arquivos estáticos.
-- Melhorias na visualização dos detalhes e do histórico das solicitações.
+| Requisito | Prioridade | Onde está |
+|---|---|---|
+| RF-01 Autenticação por e-mail e senha | Obrigatório | `apps/contas` |
+| RF-02 Cadastro de solicitação (status inicial *Aberta*, data automática) | Obrigatório | `apps/solicitacoes` · tela **Nova Solicitação** |
+| RF-03 Consulta e detalhes | Obrigatório | tela **Consultar Solicitações** |
+| RF-04 Pesquisa e filtros por categoria e status | Obrigatório | idem |
+| RF-05 Atualização de status (*Aberta, Em andamento, Aguardando, Concluída*) | Obrigatório | tela **Atualizar** |
+| RF-06 Histórico automático de cada alteração (quem, quando, de/para) | Obrigatório | `services.py` + tela de detalhes |
+| RF-07 Atribuição de responsável (somente usuários ativos) | Obrigatório | formulários |
+| RF-08 Painel de indicadores (Total, Abertas, Em andamento, Aguardando, Concluídas) | Desejável | topo da listagem |
 
-O projeto utiliza Django e tem como objetivo apoiar o registro,
-acompanhamento e organização das demandas apresentadas pelos moradores.
+**Fora do escopo desta versão:** app nativo, integração com WhatsApp/SMS, relatórios avançados / BI.
 
-## 1. Tecnologias e arquitetura
+Detalhes da rastreabilidade requisito → código → teste em [`docs/rastreabilidade.md`](docs/rastreabilidade.md).
 
-- Python 3.12
-- Django 5.2 LTS
-- SQLite (banco inicial do MVP)
-- Bootstrap 5.3 + CSS próprio responsivo
-- Django ORM, Forms, autenticação e proteção CSRF
-- Arquitetura monolítica organizada em camadas. O Django utiliza o padrão MVT (Model–View–Template), com separação equivalente de responsabilidades entre dados/regras, tratamento das requisições e apresentação.
+## Rodando localmente
 
-## 2. Funcionalidades implementadas
+Requisitos: **Python 3.12+** (Windows 10+, Linux ou macOS).
 
-- Login por e-mail e senha e logout; endereços de e-mail devem ser únicos. Acesso às telas internas somente por usuário autenticado.
-- Cadastro de solicitação com nome, contato, descrição, categoria, prioridade e responsável.
-- Identificador único, data automática e situação inicial **Aberta**.
-- Consulta com busca textual, filtros por categoria e situação e paginação de 20 registros.
-- Detalhe da solicitação, atribuição/alteração de responsável e atualização de situação: Aberta, Em andamento, Aguardando ou Concluída.
-- Histórico imutável pela interface comum, com usuário, data/hora e transição de situação.
-- Painel com totais de solicitações abertas, em andamento, aguardando e concluídas.
-- Categorias iniciais cadastradas por migração.
-- Senhas armazenadas com PBKDF2-HMAC-SHA256, por meio do mecanismo nativo do Django; limite de cinco tentativas inválidas por e-mail/IP em uma janela de 15 minutos, sem armazenar o endereço IP em texto claro.
+```bash
+git clone <URL-DO-SEU-REPOSITORIO>
+cd <pasta-do-repositorio>
 
-## 3. Requisitos
-
-- Python 3.12 instalado.
-- Git instalado (para versionamento).
-- Acesso à internet no navegador para carregar Bootstrap e Bootstrap Icons via CDN. O backend funciona localmente sem depender de serviços externos.
-
-## 4. Instalação local — Windows PowerShell
-
-```powershell
-# 1. Entre na pasta do projeto
-cd rio-branco-mvp
-
-# 2. Crie e ative o ambiente virtual
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-# 3. Instale as dependências
-python -m pip install --upgrade pip
+python -m venv .venv
+# Windows:  .venv\Scripts\activate        Linux/macOS:  source .venv/bin/activate
 pip install -r requirements.txt
 
-# 4. Crie o arquivo de configuração local
-Copy-Item .env.example .env
-```
-
-Edite `.env` e defina uma `SECRET_KEY` própria. Para gerar uma chave:
-
-```powershell
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
-
-Copie o resultado para `SECRET_KEY` no `.env`. Em desenvolvimento, mantenha `DEBUG=True` e `ALLOWED_HOSTS=127.0.0.1,localhost`.
-
-```powershell
-# 5. Crie as tabelas e categorias iniciais
-python manage.py migrate
-
-# 6. Crie o primeiro usuário administrador (interativo; não existe senha padrão)
-python manage.py criar_usuario_demo
-
-# 7. Inicie o servidor
+cp .env.example .env          # Windows: copy .env.example .env  (edite SECRET_KEY)
+python manage.py migrate      # cria o banco e as categorias iniciais
+python manage.py createsuperuser   # primeiro Administrador (e-mail, nome e senha)
 python manage.py runserver
 ```
 
-Acesse http://127.0.0.1:8000/ e entre com o usuário e senha criados. Para administrar categorias e usuários, acesse `/admin/` com o usuário administrador.
+Acesse <http://127.0.0.1:8000/> e entre com o usuário criado.
 
-## 5. Criar usuários colaboradores
+### Dados fictícios para demonstração (somente desenvolvimento)
 
-No painel `/admin/`, crie um usuário em **Usuários**. O perfil de colaborador é criado automaticamente. Para permitir que ele entre, mantenha `Ativo` marcado. O campo de responsável no cadastro lista usuários ativos. O primeiro usuário criado pelo comando recebe perfil Administrador e acesso ao Django Admin. Os e-mails das contas precisam ser únicos; o formulário de administração impede duplicidades.
+```bash
+python manage.py popular_demo              # 5 registros iguais ao protótipo
+python manage.py popular_demo --volume 100 # base de 100 solicitações (teste de desempenho)
+```
 
-## 6. Testes
+Login de demonstração: `colaborador@associacao.org.br` / `SenhaDemo123!`.
+O comando **se recusa a rodar com `DEBUG=False`** para não criar usuários com senha pública em produção.
 
-```powershell
-python manage.py check
+### Gestão de usuários e categorias
+
+Usuários *Administrador* acessam o painel em `/gestao/` (caminho configurável em `ADMIN_URL`) para
+cadastrar/desativar colaboradores, redefinir senhas e gerenciar categorias.
+Usuários e categorias são **desativados, nunca excluídos**, para preservar o histórico. Solicitações e histórico são somente leitura no painel
+(alterações passam pelo sistema, que registra o histórico).
+
+> A tela *Esqueci minha senha* orienta procurar o Administrador: o envio de e-mail não faz parte do MVP.
+
+## Configuração (variáveis de ambiente)
+
+Veja [`.env.example`](.env.example). Nada sensível fica no código.
+
+| Variável | Função |
+|---|---|
+| `SECRET_KEY` | Obrigatória quando `DEBUG=False` |
+| `DEBUG` | `False` em produção (padrão: `False`) |
+| `ALLOWED_HOSTS` | Hosts permitidos, separados por vírgula |
+| `CSRF_TRUSTED_ORIGINS` | Origens `https://...` confiáveis |
+| `DATABASE_PATH` | Caminho do SQLite (use diretório **persistente** em produção) |
+| `SECURE_SSL` | `True` ativa HTTPS obrigatório, cookies `Secure` e HSTS (padrão: ligado quando `DEBUG=False`) |
+| `ADMIN_URL` | Caminho do painel administrativo |
+| `LOGIN_MAX_TENTATIVAS` / `LOGIN_BLOQUEIO_SEGUNDOS` | Limitação de tentativas de login (5 / 300 s) |
+
+## Testes
+
+```bash
 python manage.py test
 ```
 
-Os testes automatizados verificam autenticação, cadastro com situação inicial Aberta, listagem protegida e gravação do histórico de atualização de situação.
+Cobrem: cadastro e validações no servidor, rejeição de HTML/script, exibição escapada (XSS), SQL injection tratado como texto,
+consulta, filtros, paginação de 20 itens, indicadores, atualização de status com histórico, imutabilidade do histórico,
+atomicidade (falha no histórico desfaz o cadastro), login/logout, limitação de tentativas, hash PBKDF2, bloqueio de rotas sem login,
+redirecionamento externo via `next`, cabeçalhos de segurança/CSP e backup.
 
-## 7. Publicar no GitHub
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda checagens, testes e `pip-audit` a cada *push*.
 
-Crie um repositório vazio no GitHub. Na pasta do projeto:
+## Implantação (RNF03)
 
-```powershell
-git init
-git add .
-git commit -m "feat: MVP de gestão de solicitações comunitárias"
-git branch -M main
-git remote add origin https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git
-git push -u origin main
-```
-
-Não envie `.env`, banco SQLite, senhas ou dados reais de moradores. O `.gitignore` já exclui `.env` e arquivos `*.sqlite3`.
-
-## 8. Implantação em servidor
-
-O projeto inclui Gunicorn e WhiteNoise para servir arquivos estáticos. Em produção:
-
-1. Configure `DEBUG=False`, `SECRET_KEY` forte, `ALLOWED_HOSTS` com o domínio e `CSRF_TRUSTED_ORIGINS` com a origem HTTPS.
-2. Configure `SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True` e `CSRF_COOKIE_SECURE=True` após habilitar HTTPS no domínio.
-3. Use armazenamento persistente para o arquivo SQLite e mantenha cópias de segurança protegidas e testadas.
-4. Execute `python manage.py migrate` e `python manage.py collectstatic --noinput`.
-5. Inicie com `gunicorn config.wsgi:application`.
-
-Exemplo de comando de inicialização (o provedor deve executar a partir da raiz do repositório):
+O sistema roda em qualquer servidor Linux com Python. A hospedagem precisa oferecer **HTTPS e armazenamento persistente**
+(não use plano gratuito que apague o disco a cada reinício, pois o SQLite é um arquivo). Confirme limites de memória, tráfego e suspensão por inatividade antes de escolher o provedor.
 
 ```bash
-gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+pip install -r requirements.txt
+export SECRET_KEY='<chave longa e aleatória>'
+export DEBUG=False
+export ALLOWED_HOSTS='sistema.exemplo.org'
+export CSRF_TRUSTED_ORIGINS='https://sistema.exemplo.org'
+export DATABASE_PATH=/var/dados/db.sqlite3          # diretório persistente
+
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py collectstatic --noinput
+gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2   # atrás do proxy HTTPS do provedor
 ```
 
-**Limite conhecido do SQLite:** adequado ao MVP com volume e concorrência pequenos. O arquivo deve estar em disco persistente. Se houver múltiplos processos gravando simultaneamente, aumento relevante de usuários ou bloqueios de escrita, planeje migração para PostgreSQL. O uso do Django ORM facilita essa evolução, mas a migração e os testes precisam ser executados antes da troca.
+Arquivos estáticos são servidos pelo WhiteNoise. Em produção valide com `python manage.py check --deploy`.
+Gere a chave com: `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`.
 
-## 9. Privacidade e segurança operacional
+### Backup e restauração
 
-- Colete somente dados necessários ao retorno (nome, contato e descrição); não há campo para CPF.
-- Use contas individuais; não compartilhe credenciais.
-- Mantenha dependências atualizadas, HTTPS e backups protegidos.
-- Não use dados reais em demonstrações ou testes sem autorização e finalidade definida.
-- O MVP não inclui integração com WhatsApp/SMS, aplicativo nativo, consulta pública por moradores ou funcionamento offline.
-
-## 10. Estrutura do projeto
-
-```text
-rio-branco-mvp/
-├── manage.py
-├── requirements.txt
-├── .env.example
-├── README.md
-├── .gitignore
-├── LICENSE
-├── .github/
-│   └── workflows/
-├── config/
-├── solicitacoes/
-│   ├── management/
-│   ├── migrations/
-│   └── tests.py
-├── templates/
-├── static/
-├── docs/
-│   └── prototipos/
-└── tests/
-    ├── __init__.py
-    └── README.md
+```bash
+python manage.py backup_db --destino /caminho/protegido --manter 30   # agende no cron
 ```
 
-**Observação sobre os testes:** os testes automatizados específicos da aplicação Django ficam em `solicitacoes/tests.py`, onde o Django os descobre pelo comando `python manage.py test`. A pasta raiz `tests/` está preparada para testes gerais e de integração do projeto.
+Para restaurar: pare a aplicação, substitua o arquivo indicado em `DATABASE_PATH` pela cópia e reinicie.
+Guarde as cópias em local separado, com acesso restrito (contêm dados pessoais).
 
-## 11. Escopo e próximos incrementos
+### Quando migrar para PostgreSQL
 
-Este repositório entrega o MVP administrativo descrito no projeto. Não implementa integração automática com canais externos, notificações, relatórios avançados, portal público de moradores ou aplicativo móvel. Antes de uso real, faça avaliação com os usuários da associação, teste acessibilidade (contraste, teclado, zoom e leitores de tela), teste de carga compatível com o volume esperado e revisão das configurações do servidor.
+Se houver muitos acessos simultâneos de escrita, troque `DATABASES` em `config/settings.py` por PostgreSQL;
+os modelos e consultas usam apenas o ORM.
+
+## Segurança e privacidade (RNF01 e RNF02)
+
+* Senhas só em hash PBKDF2-SHA256; mensagens de erro de login genéricas; limitação temporária de tentativas; sessão invalidada no logout.
+* Autenticação e autorização verificadas **no servidor** em todas as rotas internas; páginas internas sem cache.
+* Validação no servidor (Django Forms); ORM com consultas parametrizadas; escape automático de saída; HTML rejeitado nos campos de texto.
+* **CSP estrita** (`script-src 'self'`, sem `unsafe-inline`), `X-Frame-Options: DENY`, `nosniff`, cookies `HttpOnly`/`SameSite`.
+* Segredos em variáveis de ambiente; erros genéricos ao usuário e detalhes técnicos apenas no log.
+* **Minimização (LGPD):** coleta apenas nome, contato e descrição. CPF não é coletado.
+* Nunca versione `.env` nem o arquivo do banco (já estão no `.gitignore`).
+
+## Acessibilidade (RNF04)
+
+Contraste ≥ 4,5:1 em textos e ≥ 3:1 em componentes; alvos de toque ≥ 44 × 44 px; rótulos associados a todos os campos;
+erros junto ao campo (`aria-invalid` / `aria-describedby`) e sem depender só da cor; status por **texto + símbolo + cor**;
+navegação por teclado com foco visível e link "Ir para o conteúdo"; ampliação a 200% sem rolagem horizontal; menu recolhível em telas pequenas.
+
+## Estrutura
+
+```
+config/                 configurações, rotas, WSGI
+apps/
+  contas/               Usuário (e-mail, perfil, ativo), login/logout, limitação de tentativas
+  solicitacoes/         Categoria, Solicitação, Histórico · services.py (regras) · forms · views
+  core/                 menu inicial, CSP e cabeçalhos, páginas de erro, backup_db
+templates/  static/     View (Bootstrap 5.3 local, CSS e JS próprios)
+docs/                   modelo de dados e rastreabilidade
+```
+
+Mapeamento MVC: **Model** = `models.py` + `services.py` · **Controller** = `views.py`/`forms.py` · **View** = `templates/`.

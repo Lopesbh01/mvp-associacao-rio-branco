@@ -1,5 +1,36 @@
-{% extends 'base.html' %}
-{% block title %}Entrar | Associação Comunitária{% endblock %}
-{% block auth_content %}
-<div class="login-page"><div class="login-decoration"><div class="login-brand"><span class="brand-mark brand-mark-large"><i class="bi bi-people-fill"></i></span><span><strong>Associação Comunitária</strong><small>Bairro Rio Branco</small></span></div><div class="login-message"><span class="eyebrow">ORGANIZAÇÃO E CUIDADO COM A COMUNIDADE</span><h1>As solicitações da comunidade, organizadas em um só lugar.</h1><p>Registre, acompanhe e encaminhe demandas com mais clareza e transparência.</p></div><div class="login-footnote">Plataforma de gestão comunitária</div></div><div class="login-panel"><div class="login-card"><div class="login-icon"><i class="bi bi-person-lock"></i></div><span class="eyebrow">ACESSO RESTRITO</span><h2>Bem-vindo(a)!</h2><p class="muted">Entre com suas credenciais para continuar.</p>{% if form.errors %}<div class="alert alert-danger" role="alert">E-mail ou senha inválidos. Verifique os dados e tente novamente.</div>{% endif %}<form method="post">{% csrf_token %}<div class="mb-3"><label for="id_username" class="form-label">E-mail</label><input type="email" name="username" autofocus autocomplete="email" required id="id_username" class="form-control" placeholder="Digite seu e-mail"></div><div class="mb-4"><label for="id_password" class="form-label">Senha</label><input type="password" name="password" autocomplete="current-password" required id="id_password" class="form-control" placeholder="Digite sua senha"></div><button class="btn btn-primary w-100 btn-lg" type="submit">Entrar <i class="bi bi-arrow-right ms-2"></i></button><input type="hidden" name="next" value="{{ next }}"></form><p class="login-security"><i class="bi bi-shield-lock"></i> Acesso destinado a colaboradores autorizados.</p></div></div></div>
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="cartao cartao-login">
+  <div class="login-cabecalho">
+    <span class="login-logo"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+    <h1>Sistema de Solicitações</h1>
+    <p>Associação Comunitária do Bairro Rio Branco</p>
+  </div>
+  <p class="login-orienta">Acesso restrito a colaboradores autorizados. Informe seu e-mail e senha para continuar.</p>
+
+  {% if form.non_field_errors %}
+  <div class="alert-app alert-app-erro" role="alert">
+    <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+    <span class="alert-texto">{{ form.non_field_errors.0 }}</span>
+  </div>
+  {% endif %}
+
+  <form method="post" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% with campo=form.email icone="bi-envelope-fill" %}{% include "_campo.html" %}{% endwith %}
+    <div class="campo {% if form.senha.errors %}campo-erro{% endif %}">
+      <label for="{{ form.senha.id_for_label }}" class="campo-rotulo">Senha <span class="obrigatorio" aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span></label>
+      <div class="campo-controle">
+        <i class="bi bi-lock-fill campo-icone" aria-hidden="true"></i>
+        {{ form.senha }}
+        <button type="button" class="campo-olho" data-alternar-senha="{{ form.senha.id_for_label }}" aria-label="Mostrar senha" aria-pressed="false">
+          <i class="bi bi-eye-fill" aria-hidden="true"></i></button>
+      </div>
+      {% if form.senha.errors %}<div class="campo-msg-erro"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ form.senha.errors.0 }}</div>{% endif %}
+    </div>
+    <button type="submit" class="btn btn-app btn-app-primario w-100"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Entrar</button>
+  </form>
+  <p class="text-center mt-3 mb-0"><a href="{% url 'contas:esqueci_senha' %}">Esqueci minha senha</a></p>
+</section>
 {% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Nova Solicitação{% endblock %}
+{% block conteudo %}
+{% include "_mensagens.html" %}
+<section class="cartao">
+  <header class="cartao-titulo">
+    <span class="titulo-icone"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
+    <div>
+      <h1>Nova Solicitação</h1>
+      <p class="subtitulo" id="instrucao">Preencha os campos abaixo para registrar uma nova demanda da comunidade. Campos com <span class="obrigatorio" aria-hidden="true">*</span> são obrigatórios.</p>
+    </div>
+  </header>
+
+  <form method="post" novalidate aria-describedby="instrucao">{% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert-app alert-app-erro" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alert-texto">{{ e }}</span></div>{% endfor %}
+
+    <div class="grade grade-2">
+      {% with campo=form.nome_solicitante icone="bi-person-fill" %}{% include "_campo.html" %}{% endwith %}
+      {% with campo=form.contato_solicitante icone="bi-telephone-fill" %}{% include "_campo.html" %}{% endwith %}
+    </div>
+    <div class="grade grade-3">
+      {% with campo=form.categoria icone="bi-grid-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+      {% with campo=form.prioridade icone="bi-exclamation-triangle-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+      {% with campo=form.usuario_responsavel icone="bi-people-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+    </div>
+    {% with campo=form.descricao icone="bi-file-text-fill" tipo="area" %}{% include "_campo.html" %}{% endwith %}
+    <div class="contador" data-contador-de="{{ form.descricao.id_for_label }}" data-max="500"><span data-contador-valor>0</span> / 500</div>
+
+    <aside class="dica dica-form"><i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+      <div><strong>Dica:</strong><br>Seja o mais claro possível na descrição da demanda.</div>
+    </aside>
+
+    <div class="acoes-form">
+      <button type="submit" class="btn btn-app btn-app-primario"><i class="bi bi-floppy-fill" aria-hidden="true"></i> Salvar Solicitação</button>
+      <a class="btn btn-app btn-app-secundario" href="{% url 'solicitacoes:lista' %}"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Esqueci minha senha{% endblock %}
+{% block conteudo %}
+<section class="cartao cartao-login">
+  <h1 class="titulo-pagina"><i class="bi bi-key-fill" aria-hidden="true"></i> Esqueci minha senha</h1>
+  <p>Por segurança, a redefinição de senha é feita pelo <strong>Administrador</strong> da associação.</p>
+  <p>Procure o coordenador pessoalmente, por telefone ou e-mail. Ele cadastrará uma nova senha provisória para o seu acesso.</p>
+  <a class="btn btn-app btn-app-secundario" href="{% url 'contas:login' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar ao acesso</a>
+</section>
+{% endblock %}

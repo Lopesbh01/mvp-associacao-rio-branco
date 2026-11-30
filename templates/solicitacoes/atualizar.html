@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Atualizar Solicitação {{ s.codigo }}{% endblock %}
+{% block conteudo %}
+{% include "_mensagens.html" %}
+<section class="cartao">
+  <header class="cartao-titulo">
+    <span class="titulo-icone"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></span>
+    <div>
+      <h1>Atualizar Solicitação {{ s.codigo }}</h1>
+      <p class="subtitulo" id="instrucao">{{ s.descricao|truncatechars:120 }}</p>
+    </div>
+    <span class="status status-grande {{ s.status_classe }} ms-auto"><i class="bi {{ s.status_icone }}" aria-hidden="true"></i> {{ s.get_status_display }}</span>
+  </header>
+
+  <form method="post" novalidate>{% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert-app alert-app-erro" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i><span class="alert-texto">{{ e }}</span></div>{% endfor %}
+    <div class="grade grade-3">
+      {% with campo=form.status icone="bi-flag-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+      {% with campo=form.prioridade icone="bi-exclamation-triangle-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+      {% with campo=form.responsavel icone="bi-people-fill" tipo="select" %}{% include "_campo.html" %}{% endwith %}
+    </div>
+    {% with campo=form.observacao icone="bi-chat-left-text-fill" tipo="area" %}{% include "_campo.html" %}{% endwith %}
+    <div class="contador" data-contador-de="{{ form.observacao.id_for_label }}" data-max="500"><span data-contador-valor>0</span> / 500</div>
+
+    <aside class="dica dica-form"><i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+      <div><strong>Dica:</strong><br>Cada alteração fica registrada no histórico com o seu nome, a data e a hora.</div>
+    </aside>
+    <div class="acoes-form">
+      <button type="submit" class="btn btn-app btn-app-primario"><i class="bi bi-floppy-fill" aria-hidden="true"></i> Salvar Alterações</button>
+      <a class="btn btn-app btn-app-secundario" href="{% url 'solicitacoes:detalhe' s.pk %}"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

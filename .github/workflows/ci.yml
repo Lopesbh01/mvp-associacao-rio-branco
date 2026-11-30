@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: chave-apenas-para-ci
+      DEBUG: "True"
+      SECURE_SSL: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Verificações do Django
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Testes automatizados
+        run: python manage.py test -v 2
+      - name: Auditoria de dependências (OWASP A03)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt

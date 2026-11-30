@@ -1,12 +1,28 @@
+# Segredos e ambiente
 .env
-.venv/
-venv/
+*.env
+!.env.example
+
+# Banco de dados e backups (contêm dados pessoais dos moradores)
+*.sqlite3
+*.sqlite3-journal
+backups/
+
+# Python
 __pycache__/
 *.py[cod]
-*.sqlite3
-/staticfiles/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django
+staticfiles/
 media/
-.DS_Store
+
+# Editores / SO
 .idea/
 .vscode/
-db.sqlite3
+.DS_Store
+Thumbs.db

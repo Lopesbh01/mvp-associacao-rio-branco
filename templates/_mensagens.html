@@ -1,0 +1,12 @@
+{% if messages %}
+<div class="mensagens">
+{% for m in messages %}
+  <div class="alert-app {% if m.level_tag == 'success' %}alert-app-sucesso{% elif m.level_tag == 'error' %}alert-app-erro{% else %}alert-app-info{% endif %}"
+       role="{% if m.level_tag == 'error' %}alert{% else %}status{% endif %}">
+    <i class="bi {% if m.level_tag == 'success' %}bi-check-circle-fill{% elif m.level_tag == 'error' %}bi-x-octagon-fill{% else %}bi-info-circle-fill{% endif %}" aria-hidden="true"></i>
+    <span class="alert-texto">{{ m }}</span>
+    <button type="button" class="alert-fechar" data-fechar-alerta aria-label="Fechar mensagem"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  </div>
+{% endfor %}
+</div>
+{% endif %}
