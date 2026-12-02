@@ -4,6 +4,11 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from unittest.mock import patch
+from django.test import RequestFactory
+from apps.contas.forms import LoginForm
+from apps.contas import throttle
+from apps.contas.views import esqueci_senha
 
 Usuario = get_user_model()
 SENHA = "SenhaDemo123!"
@@ -104,3 +109,82 @@ class AcessoTests(TestCase):
         self.assertTrue(adm.is_staff)
         self.client.force_login(self.u)
         self.assertEqual(self.client.get("/" + settings.ADMIN_URL).status_code, 302)
+
+    def test_login_sem_email_ou_senha_nao_tenta_autenticar(self):
+        request = RequestFactory().post("/login/")
+
+        with patch("apps.contas.forms.authenticate") as autenticacao:
+            formulario_sem_email = LoginForm(
+                data={"email": "", "senha": SENHA},
+                request=request,
+            )
+
+            self.assertFalse(formulario_sem_email.is_valid())
+            autenticacao.assert_not_called()
+            formulario_sem_senha = LoginForm(
+                data={"email": "ana@assoc.org.br", "senha": ""},
+                request=request,
+            )
+
+            self.assertFalse(formulario_sem_senha.is_valid())
+            autenticacao.assert_not_called()
+
+    def test_criacao_usuario_sem_email_rejeita_operacao(self):
+        with self.assertRaisesRegex(ValueError, "obrigat"):
+            Usuario.objects.create_user("", SENHA, nome="Sem E-mail")
+
+    def test_representacao_textual_usuario_retorna_nome(self):
+        self.assertEqual(str(self.u), "Ana Souza")
+
+    @override_settings(LOGIN_BLOQUEIO_SEGUNDOS=60)
+    def test_registrar_falha_recria_contador_quando_chave_expira(self):
+        request = RequestFactory().post(
+            "/login/",
+            REMOTE_ADDR="192.0.2.1",
+        )
+        email = "ana@assoc.org.br"
+
+        with patch("apps.contas.throttle.cache.add") as cache_add:
+            with patch(
+                "apps.contas.throttle.cache.incr",
+                side_effect=ValueError,
+            ):
+                with patch("apps.contas.throttle.cache.set") as cache_set:
+                    throttle.registrar_falha(request, email)
+
+        chave = throttle._chave(request, email)
+
+        cache_add.assert_called_once_with(chave, 0, 60)
+        cache_set.assert_called_once_with(chave, 1, 60)
+
+    def test_usuario_autenticado_ao_acessar_login_e_redirecionado(self):
+        self.client.force_login(self.u)
+
+        resp = self.client.get(reverse("contas:login"))
+
+        self.assertRedirects(resp, reverse("core:inicio"))
+
+    def test_login_valido_aceita_destino_interno_em_next(self):
+        destino = reverse("solicitacoes:lista")
+
+        resp = self.client.post(
+            reverse("contas:login"),
+            {
+                "email": "ana@assoc.org.br",
+                "senha": SENHA,
+                "next": destino,
+            },
+        )
+
+        self.assertRedirects(resp, destino)
+
+    def test_pagina_esqueci_senha_exibe_orientacao(self):
+        request = RequestFactory().get("/esqueci-senha/")
+
+        resp = esqueci_senha(request)
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(
+            "Procure o coordenador pessoalmente",
+            resp.content.decode("utf-8"),
+        )

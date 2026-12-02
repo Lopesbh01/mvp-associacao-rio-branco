@@ -1,6 +1,8 @@
 
 """RF-05 (status), RF-06 (histórico automático) e RF-07 (responsável)."""
+from apps.solicitacoes import services
 from django.urls import reverse
+from django.db import DatabaseError
 
 from apps.solicitacoes.models import Historico, Solicitacao
 
@@ -118,3 +120,36 @@ class AtualizacaoTests(BaseTestCase):
             h.save()
         with self.assertRaises(PermissionError):
             h.delete()
+
+    def test_servico_retorna_lista_vazia_quando_nao_ha_alteracoes(self):
+        historicos_antes = Historico.objects.count()
+
+        resultado = services.atualizar_solicitacao(
+            self.s,
+            usuario=self.admin,
+            status=self.s.status,
+            prioridade=self.s.prioridade,
+            responsavel=self.joao,
+            observacao="",
+        )
+
+        self.assertEqual(resultado, [])
+        self.assertEqual(Historico.objects.count(), historicos_antes)
+
+    def test_falha_de_banco_ao_atualizar_exibe_mensagem_de_erro(self):
+        from unittest import mock
+
+        with mock.patch(
+            "apps.solicitacoes.views.services.atualizar_solicitacao",
+            side_effect=DatabaseError("falha simulada"),
+        ):
+            resp = self.client.post(
+                self.url,
+                self.dados(status="em_andamento"),
+            )
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(
+            resp,
+            "Não foi possível concluir a operação. Tente novamente.",
+        )

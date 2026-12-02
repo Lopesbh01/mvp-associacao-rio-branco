@@ -1,5 +1,6 @@
 """RF-02 (cadastro), RF-06 (histórico) e RF-07 (responsável)."""
 from django.urls import reverse
+from django.db import DatabaseError
 
 from apps.solicitacoes.models import Historico, Solicitacao
 
@@ -98,3 +99,39 @@ class CadastroTests(BaseTestCase):
                 self.client.raise_request_exception = True
                 self.client.post(self.url, self.dados_validos())
         self.assertEqual(Solicitacao.objects.count(), 0)  # transação atômica
+
+    def test_representacao_textual_da_solicitacao(self):
+        solicitacao = self.criar(
+            descricao="Solicitação para teste da representação textual."
+        )
+
+        self.assertEqual(
+            str(solicitacao),
+            f"#{solicitacao.pk:03d} — {solicitacao.descricao[:40]}",
+        )
+
+    def test_representacao_textual_do_historico(self):
+        solicitacao = self.criar()
+
+        historico = Historico.objects.get(solicitacao=solicitacao)
+
+        self.assertEqual(
+            str(historico),
+            f"{solicitacao.pk} — {historico.acao}",
+        )
+
+    def test_falha_de_banco_ao_cadastrar_exibe_mensagem_de_erro(self):
+        from unittest import mock
+
+        with mock.patch(
+            "apps.solicitacoes.views.services.registrar_solicitacao",
+            side_effect=DatabaseError("falha simulada"),
+        ):
+            resp = self.client.post(self.url, self.dados_validos())
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(
+            resp,
+            "Não foi possível concluir a operação. Tente novamente.",
+        )
+        self.assertEqual(Solicitacao.objects.count(), 0)

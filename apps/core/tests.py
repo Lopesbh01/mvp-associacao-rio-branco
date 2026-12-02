@@ -10,6 +10,8 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.core.management.base import CommandError
+from unittest.mock import patch
 
 
 class InicioTests(TestCase):
@@ -73,4 +75,81 @@ class BackupTests(TestCase):
 
             self.assertEqual(resultado, (42,))
 
+    def test_backup_rejeita_banco_que_nao_seja_sqlite(self):
+        bancos = {
+            "default": {
+                **settings.DATABASES["default"],
+                "ENGINE": "django.db.backends.postgresql",
+            }
+        }
+
+        with override_settings(DATABASES=bancos):
+            with self.assertRaisesRegex(CommandError, "apenas ao SQLite"):
+                call_command("backup_db")
+
+    def test_backup_rejeita_banco_de_origem_inexistente(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            banco = Path(pasta) / "inexistente.sqlite3"
+            bancos = {
+                "default": {
+                    **settings.DATABASES["default"],
+                    "NAME": str(banco),
+                }
+            }
+
+            with override_settings(DATABASES=bancos):
+                with self.assertRaisesRegex(CommandError, "Banco não encontrado"):
+                    call_command("backup_db")
+
+    def test_backup_rejeita_quantidade_de_copias_menor_que_um(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            banco = Path(pasta) / "origem.sqlite3"
+
+            with closing(sqlite3.connect(banco)):
+                pass
+
+            bancos = {
+                "default": {
+                    **settings.DATABASES["default"],
+                    "NAME": str(banco),
+                }
+            }
+
+            with override_settings(DATABASES=bancos):
+                with self.assertRaisesRegex(CommandError, "pelo menos 1"):
+                    call_command(
+                        "backup_db",
+                        destino=str(Path(pasta) / "copias"),
+                        manter=0,
+                    )
+
+    def test_backup_continua_quando_falha_alteracao_de_permissao(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            banco = Path(pasta) / "origem.sqlite3"
+
+            with closing(sqlite3.connect(banco)) as con:
+                con.execute("CREATE TABLE teste (valor INTEGER)")
+                con.execute("INSERT INTO teste VALUES (42)")
+                con.commit()
+
+            destino = Path(pasta) / "copias"
+            bancos = {
+                "default": {
+                    **settings.DATABASES["default"],
+                    "NAME": str(banco),
+                }
+            }
+
+            with override_settings(DATABASES=bancos):
+                with patch("pathlib.Path.chmod", side_effect=OSError):
+                    call_command(
+                        "backup_db",
+                        destino=str(destino),
+                        manter=2,
+                        stdout=io.StringIO(),
+                    )
+
+            copias = list(destino.glob("db-*.sqlite3"))
+            self.assertEqual(len(copias), 1)
+            self.assertTrue(copias[0].exists())
 
