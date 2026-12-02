@@ -27,3 +27,5 @@ media/
 .vscode/
 .DS_Store
 Thumbs.db
+
+*.sqlite3.backup-*
